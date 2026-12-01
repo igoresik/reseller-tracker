@@ -31,6 +31,8 @@ def _token(client_id, client_secret, data):
         body = response.json()
     except ValueError:
         raise RuntimeError(f"eBay: HTTP {response.status_code}")
+    if not isinstance(body, dict):
+        raise RuntimeError(f"eBay: HTTP {response.status_code}")
     if not response.ok:
         raise RuntimeError(f"eBay: {body.get('error_description', response.status_code)}")
     return body
@@ -134,6 +136,8 @@ def orders(token):
         try:
             body = response.json()
         except ValueError:
+            raise RuntimeError(f"eBay: HTTP {response.status_code}")
+        if not isinstance(body, dict):
             raise RuntimeError(f"eBay: HTTP {response.status_code}")
         if not response.ok:
             error = (body.get("errors") or [{}])[0]
