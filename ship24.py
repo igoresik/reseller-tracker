@@ -50,6 +50,8 @@ def track(api_key, tracking_number):
         body = response.json()
     except ValueError:
         raise RuntimeError(f"Ship24: HTTP {response.status_code}")
+    if not isinstance(body, dict):
+        raise RuntimeError(f"Ship24: HTTP {response.status_code}")
     if not response.ok:
         errors = body.get("errors") or [{}]
         raise RuntimeError(f"Ship24: {errors[0].get('message', response.status_code)}")
