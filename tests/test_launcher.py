@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import launcher
 
@@ -40,6 +41,21 @@ class OpenLogTest(unittest.TestCase):
         self.write("a" * 100)
         self.write("b")
         self.assertFalse(self.log.with_name("app.log.1").exists())
+
+
+class ShowWindowTest(unittest.TestCase):
+    def test_gives_up_with_a_message_when_the_server_never_starts(self):
+        with patch.object(launcher, "is_running", return_value=False), patch.object(
+            launcher.time, "monotonic", side_effect=[0, 1, launcher.START_TIMEOUT + 1]
+        ), patch.object(launcher.time, "sleep"), patch.object(launcher, "ctypes") as ctypes, patch.object(
+            launcher.os, "_exit", side_effect=SystemExit
+        ) as exit_, patch.object(launcher.subprocess, "run") as run:
+
+            with self.assertRaises(SystemExit):
+                launcher.show_window("browser", 1234)
+        self.assertIn("app.log", ctypes.windll.user32.MessageBoxW.call_args.args[1])
+        exit_.assert_called_once_with(1)
+        run.assert_not_called()
 
 
 if __name__ == "__main__":
