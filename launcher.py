@@ -69,7 +69,7 @@ def window_command(browser, port):
 def show_window(browser, port):
     while not is_running(port):
         time.sleep(0.2)
-    subprocess.run(window_command(browser, port))
+    subprocess.run(window_command(browser, port), check=False)
     os._exit(0)  # window closed: stop the server too
 
 
