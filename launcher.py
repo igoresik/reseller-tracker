@@ -19,6 +19,7 @@ import ship24  # noqa: F401
 NAME = "Logistics Tracker"
 PORT = 48651
 LOG_LIMIT = 1_000_000
+START_TIMEOUT = 60  # seconds to wait for the server before giving up
 ROOT = Path(__file__).parent
 BROWSERS = [
     r"%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe",
@@ -67,7 +68,11 @@ def window_command(browser, port):
 
 
 def show_window(browser, port):
+    deadline = time.monotonic() + START_TIMEOUT
     while not is_running(port):
+        if time.monotonic() > deadline:
+            ctypes.windll.user32.MessageBoxW(None, f"{NAME} did not start. See {db.DATA_DIR / 'app.log'} for details.", NAME, 0x10)
+            os._exit(1)
         time.sleep(0.2)
     subprocess.run(window_command(browser, port), check=False)
     os._exit(0)  # window closed: stop the server too
