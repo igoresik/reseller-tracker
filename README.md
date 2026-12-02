@@ -63,6 +63,8 @@ To build the exe yourself: `powershell -ExecutionPolicy Bypass -File build.ps1`.
 | `style.css` | Look of the profit receipt and the parcel progress bar |
 | `scripts/live_check.py` | Runs the real Ship24 and eBay calls once, to check the parsing |
 | `tests/` | Unit tests (the API tests use fake responses) |
+| `.github/` | CI that runs the tests, and Dependabot for the dependencies |
+| `docs/` | Screenshots used in this README |
 
 ## Flow
 
