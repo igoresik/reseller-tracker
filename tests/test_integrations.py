@@ -214,5 +214,13 @@ class EbayTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "eBay: HTTP 200"):
                 ebay.orders("token")
 
+    def test_token_reply_without_the_token_is_reported(self):
+        with patch("ebay.requests.post", return_value=reply(json={"expires_in": 7200})):
+            with self.assertRaisesRegex(RuntimeError, "unexpected reply"):
+                ebay.exchange_code("id", "secret", "ru", "code")
+            with self.assertRaisesRegex(RuntimeError, "unexpected reply"):
+                ebay.access_token("id", "secret", "refresh")
+
+
 if __name__ == "__main__":
     unittest.main()
