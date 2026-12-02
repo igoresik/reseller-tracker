@@ -131,5 +131,43 @@ class AppTestCase(unittest.TestCase):
         self.assertEqual(app.text_input(key="new_title").value, "")
         self.assertEqual(app.number_input(key="new_price").value, 0.0)
 
+    def receipt_for(self, offer, cost=1000, list_cents=2000, platform="Depop", shipping=0.0):
+        db.init()
+        db.add_listing("Jeans", "", "", platform, cost, list_cents)
+        app = AppTest.from_file(APP, default_timeout=30).run()
+        app.number_input(key=f"offer_1_{list_cents}").set_value(offer)
+        app.number_input(key="shipping_1").set_value(shipping)
+        app.run()
+        self.assertEqual(app.exception, [])
+        return next(h.value for h in app.get("html") if "receipt-title" in h.value)
+
+    def test_receipt_shows_a_loss(self):
+        html = self.receipt_for(10.0, cost=1500, list_cents=3000, platform="eBay")
+        self.assertIn('<span class="loss">−€6.58</span>', html)
+        self.assertIn("-65.8% margin, €20.00 under asking", html)
+
+    def test_receipt_over_asking_is_a_gain(self):
+        html = self.receipt_for(25.0, shipping=2.0)  # 2500 - 250 fee - 1000 paid - 200 shipping
+        self.assertIn('<span class="gain">€10.50</span>', html)
+        self.assertIn("42.0% margin, €5.00 over asking", html)
+
+    def test_receipt_zero_margin_is_not_a_loss(self):
+        html = self.receipt_for(20.0, cost=1800)  # 2000 - 200 fee - 1800 paid
+        self.assertIn('<span class="gain">€0.00</span>', html)
+        self.assertIn("0.0% margin, at asking price", html)
+
+    def test_journey_marks_steps_done_and_now(self):
+        db.init()
+        db.add_listing("Jeans", "", "", "Depop", 1000, 2000)
+        db.mark_sold(1, 2000, 0)
+        db.update_shipment(1, "shipped", "", "")
+        html = next(h.value for h in AppTest.from_file(APP, default_timeout=30).run().get("html") if "journey" in h.value)
+        self.assertEqual(
+            html,
+            '<ol class="journey"><li class="done">To pack</li><li class="done">Label ready</li>'
+            '<li class="now" aria-current="step">On the way</li><li>Delivered</li></ol>',
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
