@@ -1,4 +1,5 @@
 import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, unquote, urlencode, urlparse
 
 import requests
@@ -11,6 +12,8 @@ SCOPES = (
     "https://api.ebay.com/oauth/api_scope"
     " https://api.ebay.com/oauth/api_scope/sell.fulfillment.readonly"
 )
+ORDER_DAYS = 90  # only recent orders; each Refresh used to page through every order ever
+MAX_ORDERS = 200
 NS = {"e": "urn:ebay:apis:eBLBaseComponents"}
 
 
@@ -135,11 +138,16 @@ def best_offers(token):
 
 def orders(token):
     rows = []
+    since = datetime.now(timezone.utc) - timedelta(days=ORDER_DAYS)
     while True:
         response = requests.get(
             ORDERS_URL,
             headers={"Authorization": f"Bearer {token}"},
-            params={"limit": 50, "offset": len(rows)},
+            params={
+                "limit": 50,
+                "offset": len(rows),
+                "filter": f"creationdate:[{since:%Y-%m-%dT%H:%M:%S}.000Z..]",
+            },
             timeout=30,
         )
         try:
@@ -164,5 +172,7 @@ def orders(token):
                 "payment": order.get("orderPaymentStatus"),
                 "fulfillment": order.get("orderFulfillmentStatus"),
             })
+        if len(rows) >= MAX_ORDERS:
+            return rows[:MAX_ORDERS]
         if not (body.get("next") and body.get("orders")):
             return rows
