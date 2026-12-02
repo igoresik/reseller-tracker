@@ -25,7 +25,7 @@ def code_from_redirect(text):
     return codes[0] if codes else unquote(text.strip())
 
 
-def _token(client_id, client_secret, data):
+def _token(client_id, client_secret, data, field):
     response = requests.post(TOKEN_URL, auth=(client_id, client_secret), data=data, timeout=30)
     try:
         body = response.json()
@@ -35,18 +35,20 @@ def _token(client_id, client_secret, data):
         raise RuntimeError(f"eBay: HTTP {response.status_code}")
     if not response.ok:
         raise RuntimeError(f"eBay: {body.get('error_description', response.status_code)}")
-    return body
+    if not body.get(field):
+        raise RuntimeError("eBay: unexpected reply")
+    return body[field]
 
 
 def exchange_code(client_id, client_secret, runame, code):
     """Swap the consent code for a refresh token (valid about 18 months)."""
     data = {"grant_type": "authorization_code", "code": code, "redirect_uri": runame}
-    return _token(client_id, client_secret, data)["refresh_token"]
+    return _token(client_id, client_secret, data, "refresh_token")
 
 
 def access_token(client_id, client_secret, refresh_token):
     data = {"grant_type": "refresh_token", "refresh_token": refresh_token}
-    return _token(client_id, client_secret, data)["access_token"]
+    return _token(client_id, client_secret, data, "access_token")
 
 
 def _trading(token, call, inner_xml):
