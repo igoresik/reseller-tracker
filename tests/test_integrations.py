@@ -1,4 +1,5 @@
 import unittest
+import xml.etree.ElementTree as ET
 from unittest.mock import Mock, patch
 
 import ebay
@@ -187,7 +188,7 @@ class EbayTest(unittest.TestCase):
         with patch("ebay.requests.get", return_value=reply(json=body)):
             rows = ebay.orders("token")
         self.assertEqual(rows[0]["total"], "30.0 EUR")
-        self.assertEqual(rows[0]["ebay_fee"], "3.84")
+        self.assertEqual(rows[0]["ebay_fee"], "3.84 EUR")
         self.assertEqual(rows[0]["items"], "Levi's 501")
 
     def test_orders_reads_every_page(self):
@@ -220,6 +221,14 @@ class EbayTest(unittest.TestCase):
                 ebay.exchange_code("id", "secret", "ru", "code")
             with self.assertRaisesRegex(RuntimeError, "unexpected reply"):
                 ebay.access_token("id", "secret", "refresh")
+
+    def test_order_without_a_fee_has_an_empty_fee(self):
+        with patch("ebay.requests.get", return_value=reply(json={"orders": [{"orderId": "1"}]})):
+            self.assertEqual(ebay.orders("token")[0]["ebay_fee"], "")
+
+    def test_price_node_without_text_is_empty_not_none(self):
+        node = ET.fromstring('<Item xmlns="urn:ebay:apis:eBLBaseComponents"><Price currencyID="EUR"/></Item>')
+        self.assertEqual(ebay._money(node, "e:Price"), "")
 
 
 if __name__ == "__main__":

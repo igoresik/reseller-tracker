@@ -77,7 +77,9 @@ def _trading(token, call, inner_xml):
 
 def _money(node, path):
     price = node.find(path, NS)
-    return "" if price is None else f"{price.text} {price.get('currencyID', '')}".strip()
+    if price is None or not price.text:
+        return ""
+    return f"{price.text} {price.get('currencyID', '')}".strip()
 
 
 def active_listings(token):
@@ -153,7 +155,7 @@ def orders(token):
                 "items": ", ".join(line.get("title", "") for line in order.get("lineItems", [])),
                 "buyer": order.get("buyer", {}).get("username"),
                 "total": f"{total.get('value', '')} {total.get('currency', '')}".strip(),
-                "ebay_fee": fee.get("value"),
+                "ebay_fee": f"{fee.get('value', '')} {fee.get('currency', '')}".strip(),
                 "payment": order.get("orderPaymentStatus"),
                 "fulfillment": order.get("orderFulfillmentStatus"),
             })
