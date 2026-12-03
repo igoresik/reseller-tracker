@@ -243,6 +243,14 @@ class EbayTest(unittest.TestCase):
         node = ET.fromstring('<Item xmlns="urn:ebay:apis:eBLBaseComponents"><Price currencyID="EUR"/></Item>')
         self.assertEqual(ebay._money(node, "e:Price"), "")
 
+    def test_orders_asks_only_for_recent_ones_and_stops_at_the_cap(self):
+        pages = [reply(json={"orders": [{"orderId": str(n)} for n in range(100)], "next": "more"})] * 5
+        with patch("ebay.requests.get", side_effect=pages) as get:
+            rows = ebay.orders("token")
+        self.assertEqual(len(rows), ebay.MAX_ORDERS)
+        self.assertEqual(get.call_count, 2)
+        self.assertRegex(get.call_args.kwargs["params"]["filter"], r"^creationdate:\[\d{4}-\d\d-\d\dT[\d:]{8}\.000Z\.\.\]$")
+
 
 if __name__ == "__main__":
     unittest.main()
