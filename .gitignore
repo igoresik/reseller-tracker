@@ -6,3 +6,4 @@ window/
 build/
 dist/
 *.spec
+app.port
