@@ -148,7 +148,14 @@ def update_listing(listing_id, title, brand, size, platform, cost_cents, list_ce
 
 def delete_listing(listing_id):
     # sold listings stay: their shipment and profit history point at them
-    execute("DELETE FROM listings WHERE id = ? AND status = 'active'", (listing_id,))
+    # a relisted return's lost shipping stays in the profit total after the listing is gone
+    with closing(connect()) as conn, conn:
+        conn.execute(
+            "INSERT INTO removed_losses (cents) SELECT returned_shipping_cents FROM listings"
+            " WHERE id = ? AND status = 'active' AND returned_shipping_cents > 0",
+            (listing_id,),
+        )
+        conn.execute("DELETE FROM listings WHERE id = ? AND status = 'active'", (listing_id,))
 
 
 def active_listings():
@@ -276,7 +283,10 @@ def save_settings(values):
 
 
 def relisted_loss_cents():
-    return query("SELECT COALESCE(SUM(returned_shipping_cents), 0) AS lost FROM listings")[0]["lost"]
+    return query(
+        "SELECT (SELECT COALESCE(SUM(returned_shipping_cents), 0) FROM listings)"
+        " + (SELECT COALESCE(SUM(cents), 0) FROM removed_losses) AS lost"
+    )[0]["lost"]
 
 
 def sold_listings():
