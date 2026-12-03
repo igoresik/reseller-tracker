@@ -54,6 +54,19 @@ class DatabaseTest(unittest.TestCase):
         db.relist(again)
         self.assertEqual(db.relisted_loss_cents(), 850)
 
+    def test_removing_a_relisted_listing_keeps_the_lost_shipping(self):
+        db.init()
+        db.add_listing("Coat", "", "", "Depop", 1500, 3000)
+        db.mark_sold(1, 2500, 400)
+        db.update_shipment(1, "returned", "", "")
+        db.relist(1)
+        db.delete_listing(1)
+        self.assertEqual(db.active_listings(), [])
+        self.assertEqual(db.relisted_loss_cents(), 400)
+        db.add_listing("Hat", "", "", "Depop", 500, 1000)  # a plain listing leaves nothing behind
+        db.delete_listing(db.active_listings()[0]["id"])
+        self.assertEqual(db.relisted_loss_cents(), 400)
+
     def test_old_database_gets_the_returned_shipping_column(self):
         with closing(sqlite3.connect(self.path)) as conn, conn:
             conn.executescript(V01_SCHEMA)

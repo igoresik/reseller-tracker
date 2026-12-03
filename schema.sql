@@ -40,6 +40,12 @@ CREATE TABLE IF NOT EXISTS shipments (
     last_event      TEXT
 );
 
+-- shipping lost on returned parcels whose relisted listing was then removed
+CREATE TABLE IF NOT EXISTS removed_losses (
+    id    INTEGER PRIMARY KEY,
+    cents INTEGER NOT NULL CHECK (cents > 0)
+);
+
 -- every tracking event Ship24 has reported; checking again only adds new ones
 CREATE TABLE IF NOT EXISTS shipment_events (
     id          INTEGER PRIMARY KEY,
