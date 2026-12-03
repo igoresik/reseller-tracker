@@ -47,6 +47,17 @@ def is_running(port):
         return False
 
 
+def running_port(port_file):
+    """The port of an app that is already open: the usual one, or the one a busy PORT pushed it to."""
+    if is_running(PORT):
+        return PORT
+    try:
+        saved = int(Path(port_file).read_text())
+    except (OSError, ValueError):
+        return None
+    return saved if is_running(saved) else None
+
+
 def free_port():
     with socket.socket() as probe:
         try:
@@ -83,14 +94,17 @@ def main():
     if not browser:
         ctypes.windll.user32.MessageBoxW(None, f"{NAME} needs Microsoft Edge or Google Chrome.", NAME, 0x10)
         return
-    if is_running(PORT):  # already open: just show another window
-        subprocess.Popen(window_command(browser, PORT))
+    port_file = db.DATA_DIR / "app.port"
+    running = running_port(port_file)
+    if running:  # already open: just show another window
+        subprocess.Popen(window_command(browser, running))
         return
 
     if sys.stdout is None:  # no console in the packaged app
         sys.stdout = sys.stderr = open_log(db.DATA_DIR / "app.log")
     os.chdir(ROOT)  # Streamlit reads .streamlit/config.toml from the working directory
     port = free_port()
+    port_file.write_text(str(port))
     threading.Thread(target=show_window, args=(browser, port), daemon=True).start()
 
     from streamlit.web import cli

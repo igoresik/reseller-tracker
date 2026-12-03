@@ -6,6 +6,30 @@ from unittest.mock import patch
 import launcher
 
 
+class RunningPortTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.port_file = Path(self.folder.name) / "app.port"
+
+    def test_finds_the_app_on_the_usual_port(self):
+        with patch("launcher.is_running", return_value=True):
+            self.assertEqual(launcher.running_port(self.port_file), launcher.PORT)
+
+    def test_finds_the_app_on_the_port_it_was_moved_to(self):
+        self.port_file.write_text("50123")
+        with patch("launcher.is_running", side_effect=lambda port: port == 50123):
+            self.assertEqual(launcher.running_port(self.port_file), 50123)
+
+    def test_nothing_running_or_a_stale_file_means_none(self):
+        with patch("launcher.is_running", return_value=False):
+            self.assertIsNone(launcher.running_port(self.port_file))
+            self.port_file.write_text("50123")
+            self.assertIsNone(launcher.running_port(self.port_file))
+            self.port_file.write_text("junk")
+            self.assertIsNone(launcher.running_port(self.port_file))
+
+
 class OpenLogTest(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
