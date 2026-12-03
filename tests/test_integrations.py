@@ -96,6 +96,10 @@ class EbayTest(unittest.TestCase):
         # copied from the address bar on its own, still encoded
         self.assertEqual(ebay.code_from_redirect("v%5E1.1%23i%5E1"), "v^1.1#i^1")
 
+    def test_code_from_redirect_rejects_an_address_without_a_code(self):
+        with self.assertRaisesRegex(RuntimeError, "no code="):
+            ebay.code_from_redirect("https://example.com/done?error=access_denied")
+
     def test_exchange_code_returns_refresh_token(self):
         body = {"access_token": "a", "refresh_token": "r"}
         with patch("ebay.requests.post", return_value=reply(json=body)) as post:
