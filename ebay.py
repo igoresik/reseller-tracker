@@ -21,8 +21,13 @@ def consent_url(client_id, runame):
 
 def code_from_redirect(text):
     """Accept the full redirect URL or the bare code."""
-    codes = parse_qs(urlparse(text.strip()).query).get("code")
-    return codes[0] if codes else unquote(text.strip())
+    text = text.strip()
+    codes = parse_qs(urlparse(text).query).get("code")
+    if codes:
+        return codes[0]
+    if "://" in text:
+        raise RuntimeError("That address has no code= in it. Paste the page you land on after agreeing on eBay.")
+    return unquote(text)
 
 
 def _token(client_id, client_secret, data, field):
