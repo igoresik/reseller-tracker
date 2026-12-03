@@ -195,6 +195,15 @@ class EbayTest(unittest.TestCase):
         self.assertEqual(rows[0]["ebay_fee"], "3.84 EUR")
         self.assertEqual(rows[0]["items"], "Levi's 501")
 
+    def test_orders_survive_null_fields(self):
+        body = {"orders": [{"orderId": "1", "pricingSummary": None, "totalMarketplaceFee": None,
+                            "buyer": None, "lineItems": None}]}
+        with patch("ebay.requests.get", return_value=reply(json=body)):
+            rows = ebay.orders("token")
+        self.assertEqual((rows[0]["total"], rows[0]["ebay_fee"], rows[0]["items"], rows[0]["buyer"]), ("", "", "", None))
+        with patch("ebay.requests.get", return_value=reply(json={"orders": None})):
+            self.assertEqual(ebay.orders("token"), [])
+
     def test_orders_reads_every_page(self):
         pages = [
             reply(json={"orders": [{"orderId": "1"}, {"orderId": "2"}], "next": "more"}),

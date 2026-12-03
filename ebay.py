@@ -151,14 +151,14 @@ def orders(token):
         if not response.ok:
             error = (body.get("errors") or [{}])[0]
             raise RuntimeError(f"eBay: {error.get('longMessage') or error.get('message') or response.status_code}")
-        for order in body.get("orders", []):
-            total = order.get("pricingSummary", {}).get("total", {})
-            fee = order.get("totalMarketplaceFee", {})
+        for order in body.get("orders") or []:
+            total = (order.get("pricingSummary") or {}).get("total") or {}
+            fee = order.get("totalMarketplaceFee") or {}
             rows.append({
                 "order_id": order.get("orderId"),
                 "date": order.get("creationDate"),
-                "items": ", ".join(line.get("title", "") for line in order.get("lineItems", [])),
-                "buyer": order.get("buyer", {}).get("username"),
+                "items": ", ".join(line.get("title", "") for line in order.get("lineItems") or []),
+                "buyer": (order.get("buyer") or {}).get("username"),
                 "total": f"{total.get('value', '')} {total.get('currency', '')}".strip(),
                 "ebay_fee": f"{fee.get('value', '')} {fee.get('currency', '')}".strip(),
                 "payment": order.get("orderPaymentStatus"),
