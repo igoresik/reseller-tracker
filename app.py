@@ -7,7 +7,8 @@ import streamlit as st
 import db
 import ebay
 import ship24
-from finance import MAX_EUROS, lowest_sale, net_profit, to_bps, to_cents
+from export import sales_csv
+from finance import MAX_EUROS, lowest_sale, net_profit, sale_profit_cents, to_bps, to_cents
 
 API_ERRORS = (requests.RequestException, RuntimeError)
 STATUS_LABELS = {
@@ -51,13 +52,7 @@ def eur(cents):
 def headline(listings, sold, relisted_loss=0):
     to_pack = sum(s["status"] == "pending" for s in sold)
     on_the_way = sum(s["status"] in ("label_created", "shipped") for s in sold)
-    # a returned parcel keeps only the outbound shipping as a loss; platform fees are not counted for it
-    made = -relisted_loss + sum(
-        -s["shipping_cents"]
-        if s["status"] == "returned"
-        else s["sale_cents"] - s["sale_fee_cents"] - s["cost_cents"] - s["shipping_cents"]
-        for s in sold
-    )
+    made = -relisted_loss + sum(sale_profit_cents(s) for s in sold)
     parts = []
     if listings:
         parts.append(f"{len(listings)} listing{'' if len(listings) == 1 else 's'} live")
@@ -339,6 +334,14 @@ with shipping_tab:
                 "shipping": st.column_config.NumberColumn("Shipping", format="€%.2f"),
                 "updated_at": "Updated",
             },
+        )
+
+        st.download_button(
+            "Download sales as CSV",
+            sales_csv(db.sold_listings(), STATUS_LABELS).encode("utf-8-sig"),  # the BOM keeps € readable in Excel
+            file_name="sales.csv",
+            mime="text/csv",
+            icon=":material/download:",
         )
 
         form_column, tracking_column = st.columns(2, gap="large")
