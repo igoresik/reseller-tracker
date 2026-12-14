@@ -33,3 +33,23 @@ def sale_profit_cents(sold):
     if sold["status"] == "returned":
         return -sold["shipping_cents"]
     return sold["sale_cents"] - sold["sale_fee_cents"] - sold["cost_cents"] - sold["shipping_cents"]
+
+
+def lowest_sale(cost_cents, fee_bps, fee_fixed_cents=0, shipping_cents=0, min_profit_cents=0, min_margin_bps=0):
+    """Smallest sale price, in cents, that still keeps min_profit_cents and a margin of min_margin_bps
+    (20% is 2000) of the sale price. None if no price up to MAX_EUROS does."""
+
+    def enough(sale):
+        net = net_profit(sale, cost_cents, fee_bps, fee_fixed_cents, shipping_cents)[1]
+        return net >= min_profit_cents and net * 10_000 >= min_margin_bps * sale
+
+    low, high = 1, MAX_EUROS * 100
+    if not enough(high):
+        return None
+    while low < high:  # the profit only rises with the price, give or take a cent of fee rounding
+        middle = (low + high) // 2
+        if enough(middle):
+            high = middle
+        else:
+            low = middle + 1
+    return next(sale for sale in range(max(1, high - 5), high + 1) if enough(sale))

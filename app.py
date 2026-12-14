@@ -8,7 +8,7 @@ import db
 import ebay
 import ship24
 from export import sales_csv
-from finance import MAX_EUROS, net_profit, sale_profit_cents, to_bps, to_cents
+from finance import MAX_EUROS, lowest_sale, net_profit, sale_profit_cents, to_bps, to_cents
 
 API_ERRORS = (requests.RequestException, RuntimeError)
 STATUS_LABELS = {
@@ -285,6 +285,21 @@ with profit_tab:
             if st.button("Mark sold at this price", type="primary", disabled=sale_cents <= 0):
                 db.mark_sold(listing["id"], sale_cents, shipping_cents)
                 st.rerun()
+            with st.expander("Lowest offer to accept"):
+                keep = st.number_input(
+                    "Keep at least (€)", min_value=0.0, max_value=float(MAX_EUROS), step=0.5, key=f"keep_{listing['id']}"
+                )
+                margin = st.number_input(
+                    "Margin at least (%)", min_value=0.0, max_value=99.0, step=1.0, key=f"margin_{listing['id']}"
+                )
+                lowest = lowest_sale(
+                    listing["cost_cents"], listing["fee_bps"], listing["fee_fixed_cents"],
+                    shipping_cents, to_cents(keep), to_bps(margin),
+                )
+                if lowest is None:
+                    st.warning("No price keeps that much after the fee.")
+                else:
+                    st.success(f"Accept offers of {eur(lowest)} or more.")
         result.html(receipt(listing, sale_cents, shipping_cents))
 
 with shipping_tab:
