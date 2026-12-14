@@ -7,6 +7,7 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 import db
+from finance import lowest_sale
 
 APP = str(Path(db.__file__).with_name("app.py"))
 
@@ -42,6 +43,17 @@ class AppTestCase(unittest.TestCase):
         self.assertEqual(app.exception, [])
         offer = next(n for n in app.number_input if n.label == "Buyer's offer (€)")
         self.assertEqual(offer.value, 30.0)
+
+    def test_lowest_offer_follows_the_profit_asked_for(self):
+        db.init()
+        db.add_listing("Jeans", "", "", "Depop", 1000, 5000)
+        fee = db.query("SELECT fee_bps, fee_fixed_cents FROM platforms WHERE name = 'Depop'")[0]
+        app = AppTest.from_file(APP, default_timeout=30).run()
+        self.assertEqual(app.exception, [])
+        app.number_input(key="keep_1").set_value(20.0).run()
+        self.assertEqual(app.exception, [])
+        sale = lowest_sale(1000, fee["fee_bps"], fee["fee_fixed_cents"], 0, 2000)
+        self.assertIn(f"Accept offers of €{sale // 100}.{sale % 100:02d} or more.", [s.value for s in app.success])
 
     def test_remove_listing_needs_the_confirm_box_ticked(self):
         db.init()
