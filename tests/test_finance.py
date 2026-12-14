@@ -1,7 +1,7 @@
 import unittest
 from decimal import Decimal
 
-from finance import net_profit, to_bps, to_cents
+from finance import lowest_sale, net_profit, to_bps, to_cents
 
 
 class NetProfitTest(unittest.TestCase):
@@ -35,6 +35,43 @@ class NetProfitTest(unittest.TestCase):
             euros += 0.1
         self.assertEqual(cents, 10_000)
         self.assertNotEqual(euros, 100.0)
+
+
+class LowestSaleTest(unittest.TestCase):
+    def test_keeps_the_profit_asked_for(self):
+        # 10% fee, paid €10: to keep €26 the sale must be at least €40 (fee €4)
+        self.assertEqual(lowest_sale(1000, 1000, min_profit_cents=2600), 4000)
+
+    def test_break_even_covers_cost_fee_and_shipping(self):
+        sale = lowest_sale(500, 1280, 30, 350)
+        self.assertGreaterEqual(net_profit(sale, 500, 1280, 30, 350)[1], 0)
+        self.assertLess(net_profit(sale - 1, 500, 1280, 30, 350)[1], 0)
+
+    def test_margin_is_a_share_of_the_sale_price(self):
+        # 10% fee, paid €10, 50% margin: net = 0.9 * sale - 1000 >= 0.5 * sale -> sale >= 2500
+        self.assertEqual(lowest_sale(1000, 1000, min_margin_bps=5000), 2500)
+
+    def test_profit_and_margin_together_use_the_stricter(self):
+        self.assertEqual(lowest_sale(1000, 1000, min_profit_cents=2600, min_margin_bps=5000), 4000)
+
+    def test_none_when_no_price_works(self):
+        self.assertIsNone(lowest_sale(1000, 10_000, min_profit_cents=1))  # a 100% fee keeps nothing
+        self.assertIsNone(lowest_sale(1000, 1000, min_margin_bps=9000))  # 90% margin after a 10% fee
+
+    def test_matches_a_price_by_price_search(self):
+        for cost in (0, 250, 1999):
+            for fee_bps, fixed in ((0, 0), (1000, 0), (1280, 30), (333, 7)):
+                for ship in (0, 350):
+                    for profit, margin in ((0, 0), (500, 0), (0, 2500), (700, 1500)):
+                        by_hand = next(
+                            sale
+                            for sale in range(1, 100_000)
+                            if (net := net_profit(sale, cost, fee_bps, fixed, ship)[1]) >= profit
+                            and net * 10_000 >= margin * sale
+                        )
+                        self.assertEqual(
+                            lowest_sale(cost, fee_bps, fixed, ship, profit, margin), by_hand
+                        )
 
 
 class ConversionTest(unittest.TestCase):

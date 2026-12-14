@@ -12,7 +12,7 @@
 ## What it does
 
 - **Inventory:** every listing with what you paid, the asking price and the margin, across Vinted, Depop and eBay.
-- **Profit:** type the buyer's offer and the shipping you pay, and a receipt shows the platform fee and what you keep. Each platform's fees can be edited.
+- **Profit:** type the buyer's offer and the shipping you pay, and a receipt shows the platform fee and what you keep. Each platform's fees can be edited. "Lowest offer to accept" works the other way round: say what you want to keep (in euros or as a margin) and it shows the lowest offer that still gets you there.
 - **Shipping:** each sale from "to pack" to "delivered", with carrier and tracking number. With a free Ship24 key it checks tracking and keeps the parcel's history.
 - **eBay:** connect your account to see your active listings, Best Offers and recent orders. Read-only, nothing is changed on eBay.
 - **Private:** everything is saved in a SQLite file on your computer. On Windows, the API keys you save are encrypted with your Windows account.
