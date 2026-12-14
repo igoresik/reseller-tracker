@@ -43,6 +43,14 @@ class AppTestCase(unittest.TestCase):
         offer = next(n for n in app.number_input if n.label == "Buyer's offer (€)")
         self.assertEqual(offer.value, 30.0)
 
+    def test_sales_can_be_downloaded_as_csv(self):
+        db.init()
+        db.add_listing("Jeans", "", "", "Depop", 1000, 2000)
+        db.mark_sold(1, 2000, 300)
+        app = AppTest.from_file(APP, default_timeout=30).run()
+        self.assertEqual(app.exception, [])
+        self.assertEqual([b.proto.label for b in app.get("download_button")], ["Download sales as CSV"])
+
     def test_remove_listing_needs_the_confirm_box_ticked(self):
         db.init()
         db.add_listing("Jeans", "", "", "Depop", 1000, 2000)

@@ -26,3 +26,10 @@ def net_profit(sale_cents, cost_cents, fee_bps, fee_fixed_cents=0, shipping_cent
     net = sale_cents - fee - cost_cents - shipping_cents
     margin = Decimal(net * 100) / sale_cents if sale_cents else Decimal(0)
     return fee, net, margin.quantize(Decimal("0.1"), ROUND_HALF_UP)
+
+
+def sale_profit_cents(sold):
+    """What one sold listing left, in cents. A returned parcel only loses the shipping out; its fee is not counted."""
+    if sold["status"] == "returned":
+        return -sold["shipping_cents"]
+    return sold["sale_cents"] - sold["sale_fee_cents"] - sold["cost_cents"] - sold["shipping_cents"]

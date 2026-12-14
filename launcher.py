@@ -13,6 +13,7 @@ from pathlib import Path
 # imported here so PyInstaller bundles what app.py needs
 import db
 import ebay  # noqa: F401
+import export  # noqa: F401
 import finance  # noqa: F401
 import ship24  # noqa: F401
 

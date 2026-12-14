@@ -291,6 +291,8 @@ def relisted_loss_cents():
 
 def sold_listings():
     return query(
-        "SELECT l.sale_cents, l.sale_fee_cents, l.cost_cents, s.shipping_cents, s.status"
+        "SELECT l.title, l.brand, l.size, l.platform, l.created_at, l.cost_cents, l.sale_cents,"
+        " l.sale_fee_cents, s.shipping_cents, s.status, s.carrier, s.tracking_number, s.updated_at"
         " FROM listings l JOIN shipments s ON s.listing_id = l.id WHERE l.status = 'sold'"
+        " ORDER BY s.updated_at, l.id"
     )
