@@ -1,4 +1,5 @@
 import re
+from datetime import date
 from html import escape
 
 import requests
@@ -487,3 +488,18 @@ with settings_tab:
                 else:
                     db.save_settings({"ebay_refresh_token": refresh_token})
                     st.rerun()
+
+with settings_tab:
+    st.subheader("Your data", anchor=False)
+    st.caption(
+        f"Everything is saved in one file on this computer: {db.DB_PATH}. The copy below holds it all, "
+        "including your saved keys, still locked to this Windows account. To go back to it, close the app "
+        "and put the file back in that folder as tracker.db."
+    )
+    st.download_button(
+        "Back up my data",
+        db.backup_bytes,
+        file_name=f"tracker-backup-{date.today().isoformat()}.db",
+        mime="application/vnd.sqlite3",
+        icon=":material/download:",
+    )

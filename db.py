@@ -83,11 +83,43 @@ def _migrate_to_cents(conn, schema):
         conn.execute("PRAGMA foreign_keys = ON")
 
 
+def _upgrade_pending(conn):
+    """True when init() is about to change the columns or rows of a database that already holds listings."""
+    listings = _columns(conn, "listings")
+    if not listings:
+        return False
+    if not {"sale_fee_cents", "returned_shipping_cents"} <= listings:
+        return True
+    if conn.execute("SELECT 1 FROM listings WHERE status = 'sold' AND sale_fee_cents IS NULL").fetchone():
+        return True
+    if not _columns(conn, "settings"):
+        return False
+    return any(
+        row["key"] in SECRET_SETTINGS and vault.lock(row["value"]) != row["value"]
+        for row in conn.execute("SELECT key, value FROM settings")
+    )
+
+
+def _backup_before_upgrade(conn):
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    with closing(sqlite3.connect(DB_PATH.with_name(f"{DB_PATH.stem}.before-upgrade-{stamp}.db"))) as copy:
+        conn.backup(copy)
+
+
+def backup_bytes():
+    """A consistent copy of the whole database as one file's bytes, safe to take while the app is open."""
+    with closing(connect()) as source, closing(sqlite3.connect(":memory:")) as copy:
+        source.backup(copy)
+        return copy.serialize()
+
+
 def init():
     schema = (ROOT / "schema.sql").read_text(encoding="utf-8")
     with closing(connect()) as conn:
         if "cost_price" in _columns(conn, "listings"):
             _migrate_to_cents(conn, schema)
+        elif _upgrade_pending(conn):
+            _backup_before_upgrade(conn)
     with closing(connect()) as conn, conn:
         conn.executescript(schema)
         if "sale_fee_cents" not in _columns(conn, "listings"):

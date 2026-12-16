@@ -33,6 +33,7 @@ Good to know:
 - Windows may show "Windows protected your PC" because the file is not signed. Choose **More info > Run anyway**.
 - It needs Microsoft Edge or Google Chrome installed; the window is drawn by one of them.
 - Your data is kept in `%APPDATA%\LogisticsTracker\tracker.db`, so replacing the exe with a newer one keeps it.
+- **Settings > Back up my data** saves a copy of everything. When a newer version has to change your database, it first keeps a copy next to it (`tracker.before-upgrade-<date>.db`).
 
 ## Run from source
 

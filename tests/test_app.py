@@ -50,7 +50,9 @@ class AppTestCase(unittest.TestCase):
         db.mark_sold(1, 2000, 300)
         app = AppTest.from_file(APP, default_timeout=30).run()
         self.assertEqual(app.exception, [])
-        self.assertEqual([b.proto.label for b in app.get("download_button")], ["Download sales as CSV"])
+        self.assertEqual(
+            [b.proto.label for b in app.get("download_button")], ["Download sales as CSV", "Back up my data"]
+        )
 
     def test_lowest_offer_follows_the_profit_asked_for(self):
         db.init()

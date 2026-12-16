@@ -34,6 +34,51 @@ class DatabaseTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
         self.addCleanup(self.folder.cleanup)
 
+    def test_upgrading_an_old_database_keeps_a_copy_of_it_first(self):
+        db.init()
+        db.add_listing("Coat", "", "", "Depop", 1500, 3000)
+        db.mark_sold(1, 2500, 400)
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            conn.execute("ALTER TABLE listings DROP COLUMN returned_shipping_cents")
+        self.assertEqual(self.backups(), [])
+        db.init()
+        (copy,) = self.backups()
+        with closing(sqlite3.connect(copy)) as old:  # the copy is the database as it was before the upgrade
+            self.assertNotIn("returned_shipping_cents", [r[1] for r in old.execute("PRAGMA table_info(listings)")])
+            self.assertEqual(old.execute("SELECT title, sale_cents FROM listings").fetchall(), [("Coat", 2500)])
+        self.assertEqual(db.relisted_loss_cents(), 0)
+
+    def test_no_copy_when_nothing_is_upgraded(self):
+        db.init()  # a new database has nothing to lose
+        db.add_listing("Coat", "", "", "Depop", 1500, 3000)
+        db.init()  # already up to date
+        self.assertEqual(self.backups(), [])
+
+    def test_sales_without_a_saved_fee_get_a_copy_before_the_backfill(self):
+        db.init()
+        db.add_listing("Coat", "", "", "Depop", 1500, 3000)
+        db.mark_sold(1, 2500, 400)
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            conn.execute("UPDATE listings SET sale_fee_cents = NULL")
+        db.init()
+        (copy,) = self.backups()
+        with closing(sqlite3.connect(copy)) as old:
+            self.assertIsNone(old.execute("SELECT sale_fee_cents FROM listings").fetchone()[0])
+        self.assertIsNotNone(db.query("SELECT sale_fee_cents FROM listings")[0]["sale_fee_cents"])
+
+    def test_backup_bytes_is_a_whole_working_database(self):
+        db.init()
+        db.add_listing("Coat", "", "", "Depop", 1500, 3000)
+        data = db.backup_bytes()
+        restored = Path(self.folder.name) / "restored.db"
+        restored.write_bytes(data)
+        with closing(sqlite3.connect(restored)) as conn:
+            self.assertEqual(conn.execute("SELECT title, list_cents FROM listings").fetchall(), [("Coat", 3000)])
+            self.assertEqual(conn.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+
+    def backups(self):
+        return sorted(self.path.parent.glob("tracker.before-upgrade-*.db"))
+
     def test_relist_moves_a_returned_listing_back_to_active_and_keeps_the_loss(self):
         db.init()
         db.add_listing("Coat", "", "", "Depop", 1500, 3000)
